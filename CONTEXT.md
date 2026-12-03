@@ -25,8 +25,10 @@ No web APIs. Data comes from the phone's motion sensors (`expo-sensors`: Acceler
 
 ## Sensors and angles
 - Axes (handout fig. 2): x = right, y = up the screen, z = out of the screen. Units: accelerometer in g, gyroscope in rad/s (check in the SDK docs).
-- Algorithm 1: angle from gravity on the accelerometer, then EWMA `y(n) = α·x(n) + (1−α)·y(n−1)`.
-- Algorithm 2: complementary filter `y(n) = α·accAngle(n) + (1−α)·(y(n−1) + gyroRate·Δt)`.
+- Our model: "up is positive" (upright → y = +1 g). The iPhone's sign is flipped in PhoneSensorService.
+- Calibration: arm still at the side → rest gravity. Elevation = angle between gravity now and rest gravity.
+- Algorithm 1: accelerometer angle, then EWMA `y(n) = α·x(n) + (1−α)·y(n−1)`.
+- Algorithm 2: complementary filter on the gravity direction: `α·accGravity + (1−α)·(previous turned by the gyro)`, then the angle to rest gravity.
 
 ## Running on a phone
 On eduroam or public Wi-Fi the phone can't reach the laptop: use `npx expo start --tunnel`.

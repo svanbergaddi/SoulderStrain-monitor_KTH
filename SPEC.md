@@ -64,6 +64,12 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | 2026-12-03 | Extras: live graph + local database | Both work in Expo Go; background recording doesn't reliably. |
 | 2026-12-03 | Building mode (AI writes code) instead of the handout's recommended "student writes Core" | My choice, for speed. Compensated by logging Core code in §8 and a teach-back for each piece. |
 | 2026-12-03 | Extension A (Movesense) | On-theme, I own two, and BLE skills carry over to future sensor apps. Built after milestones 1–6, so the 1-point app is safe first. |
+| 2026-12-03 | Our model: gravity "up is positive" (upright → y = +1 g); the iPhone's sign is flipped in PhoneSensorService | One convention for phone and Movesense, so the algorithms never care which sensor it is. |
+| 2026-12-03 | ~~Fixed strapping (portrait, top to shoulder), acc angle = atan2(√(x²+z²), y), gyro around x only~~ | Replaced: on the arm it needed the phone exactly upright (landscape read ~70° at rest) and algorithm 2 stopped at 78° when algorithm 1 showed 90°. |
+| 2026-12-03 | Calibration: 1.5 s arm still at the side → "rest gravity"; elevation = angle between gravity now and rest gravity | Any strapping, either arm, any raise direction. Rejected if the arm moves (gyro > 0.25 rad/s or \|acc\| ≠ 1 g ± 0.1). |
+| 2026-12-03 | Algorithm 2 on the gravity vector: gyro turns the previous estimate (dg/dt = g × ω), then α·accelerometer + (1−α)·prediction | Same complementary formula as the handout, but no fixed rotation axis or sign to guess. Unit test simulates a 1 s raise; flipping the gyro direction makes 3 tests fail. |
+| 2026-12-03 | α: EWMA 0.15, complementary 0.02 (at 50 Hz) | EWMA reacts in ~0.13 s; the complementary filter trusts the gyro for ~1 s, then the accelerometer removes drift. To be tuned on real recordings. |
+| 2026-12-03 | Angles computed for every sample, screen redrawn at 10 Hz | Correct filtering needs all samples; redrawing 50×/s is wasteful. |
 | 2026-12-03 | Graph drawn with `react-native-svg`, no chart library | Handout suggests no external libraries beyond the platform SDK. |
 
 ## 6. End-of-session ritual
@@ -112,6 +118,10 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | What | Tool | How |
 |---|---|---|
 | Project setup docs (CLAUDE, CONTEXT, SPEC, PLAN) from my templates + handout | Claude Code (Opus) | I reviewed and filled the blanks. |
+| M1: Expo project, routes, Theme, PrimaryButton (Boilerplate) | Claude Code (Opus) | Opened on my iPhone. |
+| M2: Types, PhoneSensorService, MeasureViewModel, raw-data screen (Support) | Claude Code (Opus) | Tilt test on iPhone: upright y ≈ −1, flat z ≈ −1. |
+| M3: **Core** AngleHelpers v1 (fixed axis) | Claude Code (Opus) | 16 unit tests passed, but failed on my arm (see §5). |
+| M3: **Core** AngleHelpers v2 (`Calc_Calibration`, `Calc_AngleBetweenDeg`, `Calc_GyroPredictGravity`, `Calc_ComplementaryGravity`, `Calc_NextAngles`) + calibration step | Claude Code (Opus) | 23 unit tests + one mutation check; arm test on iPhone: _[ ]_ |
 
 ## 9. Session log
 | Date | What we did | Next |
