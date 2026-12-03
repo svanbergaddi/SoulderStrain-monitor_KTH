@@ -4,6 +4,7 @@ import { Device_CheckPhoneImu, Device_StartPhoneImu } from '@/Measure/PhoneSenso
 import { Calc_Calibration, Calc_NextAngles, type AngleState } from '@/Measure/AngleHelpers';
 import { Calc_RecordingSummary, Format_Csv, Format_FileName, type RecordingSummary } from '@/Shared/RecordingHelpers';
 import { Device_ExportTextFile } from '@/Shared/ExportService';
+import { Calc_ChartPoints, LIVE_WINDOW_S, type ChartPoint } from '@/Shared/ChartHelpers';
 
 // Main process for the Measure section: owns the state, runs the steps, never draws anything.
 // Steps: check sensors → idle (strap the phone on) → countdown → calibrate → recording → finished → export.
@@ -21,6 +22,8 @@ export type MeasureState = {
   angles: AngleState | null;
   sampleRateHz: number;
   recordingElapsedS: number;
+  /** Thinned points for the chart: the live window while recording, the whole recording after. */
+  chartPoints: ChartPoint[];
   /** True if the recording hit MAX_RECORDING_MS and was stopped by the app. */
   stoppedAutomatically: boolean;
   /** The finished recording, kept until the user starts a new one. */
@@ -50,6 +53,7 @@ const INITIAL_STATE: MeasureState = {
   angles: null,
   sampleRateHz: 0,
   recordingElapsedS: 0,
+  chartPoints: [],
   stoppedAutomatically: false,
   recording: null,
   summary: null,
@@ -103,6 +107,7 @@ export function useMeasureViewModel() {
       Process_SetStatus('finished', {
         recording,
         summary: Calc_RecordingSummary(recording.rows),
+        chartPoints: Calc_ChartPoints(recording.rows, 0),
         stoppedAutomatically,
         exportError: null,
       });
@@ -128,7 +133,7 @@ export function useMeasureViewModel() {
       anglesRef.current = null; // angles start fresh from the new rest position
       recordingRowsRef.current = [];
       recordingStartedAtIsoRef.current = new Date().toISOString();
-      Process_SetStatus('recording', { calibrationMoved: false, recordingElapsedS: 0 });
+      Process_SetStatus('recording', { calibrationMoved: false, recordingElapsedS: 0, chartPoints: [] });
     },
     [Process_SetStatus],
   );
@@ -244,13 +249,16 @@ export function useMeasureViewModel() {
         lastRateCheckMs = nowMs;
       }
       const rows = recordingRowsRef.current;
+      const isRecording = statusRef.current === 'recording' && rows.length > 0;
+      const recordedMs = isRecording ? rows[rows.length - 1].timeMs : 0;
       setState((previous) => ({
         ...previous,
         latestSample: latestSampleRef.current,
         angles: anglesRef.current,
         sampleRateHz: sampleRateHz ?? previous.sampleRateHz,
-        recordingElapsedS:
-          previous.status === 'recording' && rows.length > 0 ? rows[rows.length - 1].timeMs / 1000 : previous.recordingElapsedS,
+        recordingElapsedS: isRecording ? recordedMs / 1000 : previous.recordingElapsedS,
+        // Only the last LIVE_WINDOW_S seconds are thinned and copied, so this stays cheap in long recordings.
+        chartPoints: isRecording ? Calc_ChartPoints(rows, recordedMs - LIVE_WINDOW_S * 1000) : previous.chartPoints,
       }));
     }, SCREEN_REFRESH_MS);
     return () => clearInterval(timer);

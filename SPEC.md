@@ -71,6 +71,7 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | 2026-12-03 | ~~α: EWMA 0.15~~, complementary 0.02 (at 50 Hz) | First guess: EWMA reacts in ~0.13 s; the complementary filter trusts the gyro for ~1 s. |
 | 2026-12-03 | EWMA α 0.15 → 0.25 | Re-ran the algorithms on my recording `recordings/…11-31-57`: on the fast raise 0.15 lagged 80 ms and peaked at 86°; 0.25 lags 20 ms, peaks at 90°, still 4.5× smoother than raw. Complementary α barely changed anything between 0.005 and 0.05: kept 0.02. Gyro-only run: 7° drift after 27 s (18° with the sign flipped), so the gyro direction is right and the accelerometer share is needed. |
 | 2026-12-03 | Calibrate after Start: 3 s countdown → 1.5 s calibration → recording starts by itself | My recording sat at ~8° with the arm down: calibrating when the screen opened, before strapping the phone on, gives the wrong 0°. Tapping Start moves the arm, hence the countdown. |
+| 2026-12-03 | Chart: last 10 s scrolling while recording, whole recording after; ≤ 300 points (every n-th row) | A phone screen can't show more points; only the live window is thinned each 100 ms, so long recordings stay cheap. Maths in ChartHelpers (tested), AngleChart only draws. |
 | 2026-12-03 | Recordings capped at 30 min | Rows are kept in memory (~50/s); a whole day would need hundreds of MB of RAM. |
 | 2026-12-03 | Angles computed for every sample, screen redrawn at 10 Hz | Correct filtering needs all samples; redrawing 50×/s is wasteful. |
 | 2026-12-03 | Graph drawn with `react-native-svg`, no chart library | Handout suggests no external libraries beyond the platform SDK. |
@@ -132,7 +133,8 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | M3: **Core** AngleHelpers v2 (`Calc_Calibration`, `Calc_AngleBetweenDeg`, `Calc_GyroPredictGravity`, `Calc_ComplementaryGravity`, `Calc_NextAngles`) + calibration step | Claude Code (Opus) | 23 unit tests + one mutation check; arm test on iPhone: _[ ]_ |
 | M4: **Core** `Format_Csv`, `Calc_RecordingSummary`; ExportService; record/stop/export flow | Claude Code (Opus) | 8 unit tests; CSV opened in Excel: _[ ]_ |
 | Analysis of my first recording (Python script, re-running both algorithms with other α values) | Claude Code (Opus) | Led to EWMA α 0.25 and calibrate-after-Start (§5). I spotted that calibration must happen after strapping the phone on. |
-| M4 rework: countdown → calibrate → record flow, 30 min cap | Claude Code (Opus) | 31 unit tests; on the arm: _[ ]_ |
+| M4 rework: countdown → calibrate → record flow, 30 min cap | Claude Code (Opus) | 31 unit tests; on the arm: about 0° with the arm down. |
+| M5: ChartHelpers (`Calc_ChartPoints`, `Calc_ChartRange`, `Format_SvgPath`), AngleChart (react-native-svg) | Claude Code (Opus) | 11 unit tests; on the phone: whole-recording chart shown (`recordings/…14-33-12`, normal + fast + slow raise). |
 
 ## 9. Session log
 | Date | What we did | Next |

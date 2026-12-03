@@ -3,6 +3,8 @@ import type { Vector3 } from '@/Shared/Types';
 import { PrimaryButton } from '@/Shared/Components/PrimaryButton';
 import { fontSize, radius, spacing, useThemeColors } from '@/Shared/Theme';
 import { COUNTDOWN_S, useMeasureViewModel } from '@/Measure/MeasureViewModel';
+import { AngleChart } from '@/Shared/Components/AngleChart';
+import { LIVE_WINDOW_S } from '@/Shared/ChartHelpers';
 
 export function MeasureScreen() {
   const colors = useThemeColors();
@@ -69,6 +71,7 @@ export function MeasureScreen() {
           <SummaryRow label="Highest angle, algorithm 1" value={`${summary.maxEwmaDeg.toFixed(0)}°`} />
           <SummaryRow label="Highest angle, algorithm 2" value={`${summary.maxFusedDeg.toFixed(0)}°`} />
         </View>
+        {!isEmpty && <AngleChart points={state.chartPoints} windowS={null} />}
         {state.stoppedAutomatically && (
           <Text style={[styles.muted, { color: colors.textMuted }]}>Stopped automatically at the 30-minute limit.</Text>
         )}
@@ -95,6 +98,7 @@ export function MeasureScreen() {
           <AngleCard title="Algorithm 1" subtitle="Accelerometer + EWMA" color={colors.algorithm1} degrees={state.angles?.ewmaDeg} />
           <AngleCard title="Algorithm 2" subtitle="+ gyroscope" color={colors.algorithm2} degrees={state.angles?.fusedDeg} />
         </View>
+        <AngleChart points={state.chartPoints} windowS={LIVE_WINDOW_S} />
         <Text style={[styles.recordingTime, { color: colors.danger }]}>● {state.recordingElapsedS.toFixed(1)} s</Text>
         <PrimaryButton label="Stop" variant="danger" onPress={Process_StopRecording} />
       </ScrollView>
