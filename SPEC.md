@@ -79,7 +79,11 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | 2026-12-03 | CSV also holds the raw accelerometer/gyroscope columns | The lab needs time + both angles; the raw data lets us re-run and tune the algorithms on real recordings. |
 | 2026-12-03 | Export via the iOS share sheet (`expo-file-system` + `expo-sharing`) | Works in Expo Go; the user picks Save to Files, AirDrop, Mail… |
 | 2026-12-03 | Sensors stop when a recording stops; "New recording" restarts and recalibrates | Saves battery, and every recording starts from a fresh 0°. |
-| 2026-12-03 | One error type `AppError` with a `kind` (sensorUnavailable, sensorFailed, exportFailed) | STYLE.md: one error type, handled the same way in the UI. |
+| 2026-12-03 | One error type `AppError` with a `kind` (sensorUnavailable, sensorFailed, exportFailed, storageFailed) | STYLE.md: one error type, handled the same way in the UI. |
+| 2026-12-03 | Database: `expo-sqlite` (in Expo Go), one table `recordings`: summary columns + all rows as JSON in `rows_json` | The list query skips `rows_json`, so History stays fast; rows are only loaded to export one recording. One row per sample would mean ~90 000 inserts for 30 min. |
+| 2026-12-03 | Recordings saved automatically on Stop (not a Save button) | Data is never lost by forgetting a tap; the save keeps running if the screen is closed. Failed save → message + "Try saving again". |
+| 2026-12-03 | Data read from the database is checked field by field (`Parse_SavedRecordingInfo`, `Parse_RowsJson`); a bad row is left out / not exported | STYLE.md: better an error than a wrong value. |
+| 2026-12-03 | History: only the newest list load is used (`loadCountRef`); one export/delete at a time (`busyIdRef`); delete asks first (screen) | STYLE.md race rule; double taps; deleting can't be undone. |
 
 ## 6. End-of-session ritual
 1. Update the session log (§9).
@@ -135,6 +139,7 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | Analysis of my first recording (Python script, re-running both algorithms with other α values) | Claude Code (Opus) | Led to EWMA α 0.25 and calibrate-after-Start (§5). I spotted that calibration must happen after strapping the phone on. |
 | M4 rework: countdown → calibrate → record flow, 30 min cap | Claude Code (Opus) | 31 unit tests; on the arm: about 0° with the arm down. |
 | M5: ChartHelpers (`Calc_ChartPoints`, `Calc_ChartRange`, `Format_SvgPath`), AngleChart (react-native-svg) | Claude Code (Opus) | 11 unit tests; on the phone: whole-recording chart shown (`recordings/…14-33-12`, normal + fast + slow raise). |
+| M6: **Core** `Format_RowsJson`, `Parse_RowsJson`, `Parse_SavedRecordingInfo`, `Format_DateTime`, `Format_Duration`; RecordingStorageService (SQLite), auto-save on Stop, HistoryViewModel + HistoryScreen | Claude Code (Opus) | 13 new unit tests (55 total), one mutation check (row length check removed → 1 test fails); on the phone: saving, History, export and delete work. |
 
 ## 9. Session log
 | Date | What we did | Next |

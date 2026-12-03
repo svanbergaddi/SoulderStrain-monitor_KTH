@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AppError, ImuSample, Recording, RecordingRow, StopFunction, Vector3 } from '@/Shared/Types';
+import type { AppError, ImuSample, Recording, RecordingRow, RecordingSummary, StopFunction, Vector3 } from '@/Shared/Types';
 import { Device_CheckPhoneImu, Device_StartPhoneImu } from '@/Measure/PhoneSensorService';
 import { Calc_Calibration, Calc_NextAngles, type AngleState } from '@/Measure/AngleHelpers';
-import { Calc_RecordingSummary, Format_Csv, Format_FileName, type RecordingSummary } from '@/Shared/RecordingHelpers';
+import { Calc_RecordingSummary, Format_Csv, Format_FileName } from '@/Shared/RecordingHelpers';
 import { Device_ExportTextFile } from '@/Shared/ExportService';
 import { Calc_ChartPoints, LIVE_WINDOW_S, type ChartPoint } from '@/Shared/ChartHelpers';
+import { Storage_SaveRecording } from '@/Shared/RecordingStorageService';
 
 // Main process for the Measure section: owns the state, runs the steps, never draws anything.
-// Steps: check sensors → idle (strap the phone on) → countdown → calibrate → recording → finished → export.
+// Steps: check sensors → idle (strap the phone on) → countdown → calibrate → recording → finished (saved to the database) → export.
 // Calibration happens after Start, once the phone is strapped on: strapping it on changes its orientation.
 
 export type MeasureStatus = 'checking' | 'idle' | 'countdown' | 'calibrating' | 'recording' | 'finished' | 'error';
+
+/** Saving to the database happens by itself after stopping; 'none' = nothing to save (empty recording). */
+export type SaveStatus = 'none' | 'saving' | 'saved' | 'failed';
 
 export type MeasureState = {
   status: MeasureStatus;
@@ -31,6 +35,8 @@ export type MeasureState = {
   summary: RecordingSummary | null;
   isExporting: boolean;
   exportError: AppError | null;
+  saveStatus: SaveStatus;
+  saveError: AppError | null;
 };
 
 /** Time to let the arm hang still after tapping Start (tapping moves the arm). */
@@ -59,6 +65,8 @@ const INITIAL_STATE: MeasureState = {
   summary: null,
   isExporting: false,
   exportError: null,
+  saveStatus: 'none',
+  saveError: null,
 };
 
 export function useMeasureViewModel() {
@@ -78,6 +86,8 @@ export function useMeasureViewModel() {
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isScreenOpenRef = useRef(false);
   const isExportingRef = useRef(false);
+  /** The recording being saved or already saved: stops the same recording being saved twice. */
+  const savedRecordingRef = useRef<Recording | null>(null);
 
   /** Changes the step in both places: the ref for the sensor callback, the state for the screen. */
   const Process_SetStatus = useCallback((status: MeasureStatus, changes: Partial<MeasureState> = {}) => {
@@ -95,6 +105,25 @@ export function useMeasureViewModel() {
     countdownTimerRef.current = null;
   }, []);
 
+  /** Saves the finished recording in the database. Runs on after leaving the screen, so the data is never lost. */
+  const Process_SaveRecording = useCallback(async (recording: Recording, summary: RecordingSummary) => {
+    if (recording.rows.length === 0 || savedRecordingRef.current === recording) return; // nothing to save, or already done
+    savedRecordingRef.current = recording;
+    setState((previous) => ({ ...previous, saveStatus: 'saving', saveError: null }));
+    let saveError: AppError | null = null;
+    try {
+      await Storage_SaveRecording(recording, summary);
+    } catch (error) {
+      saveError = { kind: 'storageFailed', message: `Could not save to history: ${String(error)}` };
+      savedRecordingRef.current = null; // allow "Try again"
+    }
+    if (!isScreenOpenRef.current) return;
+    // Only show the result if the screen still shows this recording (not a newer one).
+    setState((previous) =>
+      previous.recording === recording ? { ...previous, saveStatus: saveError ? 'failed' : 'saved', saveError } : previous,
+    );
+  }, []);
+
   const Process_StopRecording = useCallback(
     (stoppedAutomatically = false) => {
       if (statusRef.current !== 'recording') return; // already stopped (e.g. double tap)
@@ -104,15 +133,17 @@ export function useMeasureViewModel() {
         source: 'phone',
         rows: recordingRowsRef.current,
       };
+      const summary = Calc_RecordingSummary(recording.rows);
       Process_SetStatus('finished', {
         recording,
-        summary: Calc_RecordingSummary(recording.rows),
+        summary,
         chartPoints: Calc_ChartPoints(recording.rows, 0),
         stoppedAutomatically,
         exportError: null,
       });
+      void Process_SaveRecording(recording, summary);
     },
-    [Process_StopSensor, Process_SetStatus],
+    [Process_StopSensor, Process_SetStatus, Process_SaveRecording],
   );
 
   /** Collects samples until the calibration window is full; if the arm was still, recording starts. */
@@ -225,6 +256,11 @@ export function useMeasureViewModel() {
     setState((previous) => ({ ...previous, isExporting: false, exportError: error }));
   }, [state.recording]);
 
+  /** "Try again" after a failed save. */
+  const Process_RetrySave = useCallback(() => {
+    if (state.recording && state.summary) void Process_SaveRecording(state.recording, state.summary);
+  }, [state.recording, state.summary, Process_SaveRecording]);
+
   // Start the sensors when the screen opens; stop everything when it closes.
   useEffect(() => {
     isScreenOpenRef.current = true;
@@ -271,6 +307,7 @@ export function useMeasureViewModel() {
     Process_Cancel,
     Process_StopRecording: () => Process_StopRecording(false),
     Process_ExportCsv,
+    Process_RetrySave,
     Process_NewRecording: Process_StartSensor,
   };
 }

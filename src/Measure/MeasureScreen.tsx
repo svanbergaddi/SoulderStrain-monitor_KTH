@@ -15,6 +15,7 @@ export function MeasureScreen() {
     Process_Cancel,
     Process_StopRecording,
     Process_ExportCsv,
+    Process_RetrySave,
     Process_NewRecording,
   } = useMeasureViewModel();
 
@@ -77,6 +78,18 @@ export function MeasureScreen() {
         )}
         {isEmpty && (
           <Text style={[styles.muted, { color: colors.textMuted }]}>Nothing was recorded. Start a new recording.</Text>
+        )}
+        {state.saveStatus === 'saving' && (
+          <Text style={[styles.muted, { color: colors.textMuted }]}>Saving to history…</Text>
+        )}
+        {state.saveStatus === 'saved' && (
+          <Text style={[styles.muted, { color: colors.textMuted }]}>✓ Saved to history</Text>
+        )}
+        {state.saveStatus === 'failed' && (
+          <>
+            <Text style={[styles.muted, { color: colors.danger }]}>{state.saveError?.message}</Text>
+            <PrimaryButton label="Try saving again" variant="secondary" onPress={Process_RetrySave} />
+          </>
         )}
         {state.exportError && (
           <Text style={[styles.muted, { color: colors.danger }]}>{state.exportError.message}</Text>

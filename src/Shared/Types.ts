@@ -31,8 +31,23 @@ export type Recording = {
   rows: RecordingRow[];
 };
 
+/** Key numbers of a recording, shown after stopping and in the history list. */
+export type RecordingSummary = {
+  durationS: number;
+  sampleCount: number;
+  maxEwmaDeg: number;
+  maxFusedDeg: number;
+};
+
+/** A recording in the database, without its rows (those are only loaded to export it). */
+export type SavedRecordingInfo = RecordingSummary & {
+  id: number;
+  startedAtIso: string;
+  source: SensorSource;
+};
+
 /** Every failure in the app is one of these, so the UI handles errors in one way. */
-export type AppErrorKind = 'sensorUnavailable' | 'sensorFailed' | 'exportFailed';
+export type AppErrorKind = 'sensorUnavailable' | 'sensorFailed' | 'exportFailed' | 'storageFailed';
 
 export type AppError = { kind: AppErrorKind; message: string };
 
