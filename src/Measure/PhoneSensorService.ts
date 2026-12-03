@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { Accelerometer, Gyroscope } from 'expo-sensors';
-import type { ImuSample, SensorError, StopFunction, Vector3 } from '@/Shared/Types';
+import type { AppError, ImuSample, StopFunction, Vector3 } from '@/Shared/Types';
 
 // Outside world: talks to the phone's built-in accelerometer and gyroscope. No state, no UI.
 
@@ -12,17 +12,17 @@ export const PHONE_SAMPLE_INTERVAL_MS = 20; // 50 Hz: smooth enough for a 1 s ar
 const ACCELERATION_SIGN = Platform.OS === 'ios' ? -1 : 1;
 
 /** Returns null if both sensors exist, otherwise an error describing what is missing. */
-export async function Device_CheckPhoneImu(): Promise<SensorError | null> {
+export async function Device_CheckPhoneImu(): Promise<AppError | null> {
   try {
     const [hasAccelerometer, hasGyroscope] = await Promise.all([
       Accelerometer.isAvailableAsync(),
       Gyroscope.isAvailableAsync(),
     ]);
-    if (!hasAccelerometer) return { kind: 'unavailable', message: 'This phone has no accelerometer.' };
-    if (!hasGyroscope) return { kind: 'unavailable', message: 'This phone has no gyroscope.' };
+    if (!hasAccelerometer) return { kind: 'sensorUnavailable', message: 'This phone has no accelerometer.' };
+    if (!hasGyroscope) return { kind: 'sensorUnavailable', message: 'This phone has no gyroscope.' };
     return null;
   } catch (error) {
-    return { kind: 'failed', message: `Could not check the motion sensors: ${String(error)}` };
+    return { kind: 'sensorFailed', message: `Could not check the motion sensors: ${String(error)}` };
   }
 }
 

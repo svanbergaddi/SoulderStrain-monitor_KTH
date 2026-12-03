@@ -12,9 +12,29 @@ export type ImuSample = {
   rotationRadPerS: Vector3;
 };
 
-export type SensorErrorKind = 'unavailable' | 'failed';
+export type SensorSource = 'phone' | 'movesense';
 
-export type SensorError = { kind: SensorErrorKind; message: string };
+/** One recorded moment: both algorithms' angles plus the raw sample they came from. */
+export type RecordingRow = {
+  /** Time since the recording started. */
+  timeMs: number;
+  accelDeg: number;
+  ewmaDeg: number;
+  fusedDeg: number;
+  sample: ImuSample;
+};
+
+export type Recording = {
+  /** When the recording started, as an ISO date string. */
+  startedAtIso: string;
+  source: SensorSource;
+  rows: RecordingRow[];
+};
+
+/** Every failure in the app is one of these, so the UI handles errors in one way. */
+export type AppErrorKind = 'sensorUnavailable' | 'sensorFailed' | 'exportFailed';
+
+export type AppError = { kind: AppErrorKind; message: string };
 
 /** Call to stop a running sensor subscription. */
 export type StopFunction = () => void;

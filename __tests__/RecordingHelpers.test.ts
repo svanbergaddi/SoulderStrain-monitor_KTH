@@ -1,0 +1,71 @@
+import {
+  CSV_HEADER,
+  Calc_RecordingSummary,
+  EXCEL_NORDIC_CSV,
+  Format_Csv,
+  Format_FileName,
+  STANDARD_CSV,
+} from '@/Shared/RecordingHelpers';
+import type { Recording, RecordingRow } from '@/Shared/Types';
+
+const row = (timeMs: number, ewmaDeg: number, fusedDeg: number): RecordingRow => ({
+  timeMs,
+  accelDeg: ewmaDeg,
+  ewmaDeg,
+  fusedDeg,
+  sample: { timestampMs: 1000 + timeMs, accelerationG: { x: 0, y: 1, z: 0 }, rotationRadPerS: { x: 0.5, y: 0, z: 0 } },
+});
+
+const recording = (rows: RecordingRow[]): Recording => ({
+  startedAtIso: '2026-12-03T14:05:22.123Z',
+  source: 'phone',
+  rows,
+});
+
+describe('Format_Csv', () => {
+  it('header + one line per row', () => {
+    const lines = Format_Csv(recording([row(0, 1, 2), row(20, 3, 4)])).trim().split('\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe(CSV_HEADER.join(';'));
+  });
+
+  it('Nordic Excel format: ";" between columns, "," as decimal mark', () => {
+    const line = Format_Csv(recording([row(1500, 45.678, 44.5)]), EXCEL_NORDIC_CSV).split('\n')[1];
+    expect(line.startsWith('1,500;45,68;44,50;')).toBe(true);
+  });
+
+  it('standard format: "," between columns, "." as decimal mark', () => {
+    const line = Format_Csv(recording([row(1500, 45.678, 44.5)]), STANDARD_CSV).split('\n')[1];
+    expect(line.startsWith('1.500,45.68,44.50,')).toBe(true);
+  });
+
+  it('every line has the same number of columns as the header', () => {
+    const lines = Format_Csv(recording([row(0, 1, 2)])).trim().split('\n');
+    lines.forEach((line) => expect(line.split(';')).toHaveLength(CSV_HEADER.length));
+  });
+
+  it('empty recording gives only the header', () => {
+    expect(Format_Csv(recording([])).trim()).toBe(CSV_HEADER.join(';'));
+  });
+});
+
+describe('Format_FileName', () => {
+  it('contains source and start time, without ":"', () => {
+    expect(Format_FileName(recording([]))).toBe('elevation_phone_2026-12-03_14-05-22.csv');
+  });
+});
+
+describe('Calc_RecordingSummary', () => {
+  it('duration, sample count and the highest angle of each algorithm', () => {
+    expect(Calc_RecordingSummary([row(0, 0, 0), row(5000, 88, 91), row(10000, 2, 1)])).toEqual({
+      durationS: 10,
+      sampleCount: 3,
+      maxEwmaDeg: 88,
+      maxFusedDeg: 91,
+    });
+  });
+
+  it('empty recording gives zeros', () => {
+    expect(Calc_RecordingSummary([]).sampleCount).toBe(0);
+  });
+});

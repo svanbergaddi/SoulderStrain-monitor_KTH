@@ -15,8 +15,11 @@ export type AngleConfig = {
   complementaryAlpha: number;
 };
 
-// At 50 Hz: EWMA time constant ≈ 0.02 s / 0.15 ≈ 0.13 s; complementary ≈ 0.02 s / 0.02 = 1 s.
-export const DEFAULT_ANGLE_CONFIG: AngleConfig = { ewmaAlpha: 0.15, complementaryAlpha: 0.02 };
+// At 50 Hz: EWMA time constant ≈ 0.02 s / 0.25 = 0.08 s; complementary ≈ 0.02 s / 0.02 = 1 s.
+// Tuned on a real recording (recordings/…11-31-57): EWMA 0.15 lagged 80 ms and peaked at 86° on a fast
+// raise; 0.25 lags 20 ms, peaks at 90° and is still 4.5× smoother than the raw angle at rest.
+// The complementary α barely mattered between 0.005 and 0.05, so it stays at 0.02.
+export const DEFAULT_ANGLE_CONFIG: AngleConfig = { ewmaAlpha: 0.25, complementaryAlpha: 0.02 };
 
 /** Gaps longer than this (sensor paused) are not integrated, so one gap can't throw the angle off. */
 export const MAX_GYRO_STEP_S = 0.5;

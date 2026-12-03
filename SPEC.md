@@ -68,9 +68,17 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | 2026-12-03 | ~~Fixed strapping (portrait, top to shoulder), acc angle = atan2(√(x²+z²), y), gyro around x only~~ | Replaced: on the arm it needed the phone exactly upright (landscape read ~70° at rest) and algorithm 2 stopped at 78° when algorithm 1 showed 90°. |
 | 2026-12-03 | Calibration: 1.5 s arm still at the side → "rest gravity"; elevation = angle between gravity now and rest gravity | Any strapping, either arm, any raise direction. Rejected if the arm moves (gyro > 0.25 rad/s or \|acc\| ≠ 1 g ± 0.1). |
 | 2026-12-03 | Algorithm 2 on the gravity vector: gyro turns the previous estimate (dg/dt = g × ω), then α·accelerometer + (1−α)·prediction | Same complementary formula as the handout, but no fixed rotation axis or sign to guess. Unit test simulates a 1 s raise; flipping the gyro direction makes 3 tests fail. |
-| 2026-12-03 | α: EWMA 0.15, complementary 0.02 (at 50 Hz) | EWMA reacts in ~0.13 s; the complementary filter trusts the gyro for ~1 s, then the accelerometer removes drift. To be tuned on real recordings. |
+| 2026-12-03 | ~~α: EWMA 0.15~~, complementary 0.02 (at 50 Hz) | First guess: EWMA reacts in ~0.13 s; the complementary filter trusts the gyro for ~1 s. |
+| 2026-12-03 | EWMA α 0.15 → 0.25 | Re-ran the algorithms on my recording `recordings/…11-31-57`: on the fast raise 0.15 lagged 80 ms and peaked at 86°; 0.25 lags 20 ms, peaks at 90°, still 4.5× smoother than raw. Complementary α barely changed anything between 0.005 and 0.05: kept 0.02. Gyro-only run: 7° drift after 27 s (18° with the sign flipped), so the gyro direction is right and the accelerometer share is needed. |
+| 2026-12-03 | Calibrate after Start: 3 s countdown → 1.5 s calibration → recording starts by itself | My recording sat at ~8° with the arm down: calibrating when the screen opened, before strapping the phone on, gives the wrong 0°. Tapping Start moves the arm, hence the countdown. |
+| 2026-12-03 | Recordings capped at 30 min | Rows are kept in memory (~50/s); a whole day would need hundreds of MB of RAM. |
 | 2026-12-03 | Angles computed for every sample, screen redrawn at 10 Hz | Correct filtering needs all samples; redrawing 50×/s is wasteful. |
 | 2026-12-03 | Graph drawn with `react-native-svg`, no chart library | Handout suggests no external libraries beyond the platform SDK. |
+| 2026-12-03 | CSV: `;` between columns, `,` as decimal mark | My Excel uses Icelandic settings (checked: decimal `,`, list separator `;`); a standard comma CSV would open as one column. `STANDARD_CSV` exists if needed. |
+| 2026-12-03 | CSV also holds the raw accelerometer/gyroscope columns | The lab needs time + both angles; the raw data lets us re-run and tune the algorithms on real recordings. |
+| 2026-12-03 | Export via the iOS share sheet (`expo-file-system` + `expo-sharing`) | Works in Expo Go; the user picks Save to Files, AirDrop, Mail… |
+| 2026-12-03 | Sensors stop when a recording stops; "New recording" restarts and recalibrates | Saves battery, and every recording starts from a fresh 0°. |
+| 2026-12-03 | One error type `AppError` with a `kind` (sensorUnavailable, sensorFailed, exportFailed) | STYLE.md: one error type, handled the same way in the UI. |
 
 ## 6. End-of-session ritual
 1. Update the session log (§9).
@@ -122,6 +130,9 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | M2: Types, PhoneSensorService, MeasureViewModel, raw-data screen (Support) | Claude Code (Opus) | Tilt test on iPhone: upright y ≈ −1, flat z ≈ −1. |
 | M3: **Core** AngleHelpers v1 (fixed axis) | Claude Code (Opus) | 16 unit tests passed, but failed on my arm (see §5). |
 | M3: **Core** AngleHelpers v2 (`Calc_Calibration`, `Calc_AngleBetweenDeg`, `Calc_GyroPredictGravity`, `Calc_ComplementaryGravity`, `Calc_NextAngles`) + calibration step | Claude Code (Opus) | 23 unit tests + one mutation check; arm test on iPhone: _[ ]_ |
+| M4: **Core** `Format_Csv`, `Calc_RecordingSummary`; ExportService; record/stop/export flow | Claude Code (Opus) | 8 unit tests; CSV opened in Excel: _[ ]_ |
+| Analysis of my first recording (Python script, re-running both algorithms with other α values) | Claude Code (Opus) | Led to EWMA α 0.25 and calibrate-after-Start (§5). I spotted that calibration must happen after strapping the phone on. |
+| M4 rework: countdown → calibrate → record flow, 30 min cap | Claude Code (Opus) | 31 unit tests; on the arm: _[ ]_ |
 
 ## 9. Session log
 | Date | What we did | Next |
