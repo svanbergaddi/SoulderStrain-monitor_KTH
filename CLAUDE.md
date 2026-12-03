@@ -15,4 +15,4 @@ Read SPEC.md, STYLE.md and CONTEXT.md before doing anything. The handout is `Lab
 - At the end of a session, remind me of the ritual in SPEC.md §6.
 
 ## Commands
-`npx expo start --tunnel` (run, eduroam) · `npm test` · `npx tsc --noEmit` (type check) · build: not needed (Expo Go)
+`npm run tunnel` (Expo Go) · `npm run dev` (dev build, Bluetooth) · `npm test` · `npx tsc --noEmit` (type check) · native build: GitHub Actions "iOS dev build" + Sideloadly (docs/IOS_BUILD.md)

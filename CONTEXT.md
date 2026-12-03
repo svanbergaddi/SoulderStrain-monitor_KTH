@@ -2,7 +2,7 @@
 
 ## Course / project
 - Course: CM2023 Mobile sports applications and data mining · Assignment: Lab B:3 Programming & Sensors
-- Deadline: one day before the presentation · Presentation: _[date]_
+- Deadline: one day before the presentation · Presentation: Fri 2026-12-11 (submit by 2026-12-10)
 - Submit: **one document**: reflection (~½ page) + App. A test report (with test files) + App. B README.md + App. C SPEC.md + App. D LLM_PROCESS.md. Code is not submitted; it's shown at the oral exam.
 - Grading:
   - **1 point:** phone sensors, both algorithms, start/stop, CSV export, plus one extra (live graph / local database / background recording).
@@ -16,7 +16,7 @@
 - Develop on Windows: no Xcode, no iOS simulator. Only libraries that are **built into Expo Go** work.
 
 ## Allowed libraries
-Only Expo SDK modules that run in Expo Go: `expo-router`, `expo-sensors`, `expo-sqlite`, `expo-file-system`, `expo-sharing`, `react-native-svg` (for the graph), and `jest-expo` for tests. Extension B would add `expo-location` + `react-native-maps`. Ask before adding anything else.
+Only Expo SDK modules that run in Expo Go: `expo-router`, `expo-sensors`, `expo-sqlite`, `expo-file-system`, `expo-sharing`, `react-native-svg` (for the graph), and `jest-expo` for tests. Extension B would add `expo-location` + `react-native-maps`. Extension A adds `react-native-ble-plx` + `expo-dev-client` (development build, not Expo Go: see docs/IOS_BUILD.md). Ask before adding anything else.
 
 The handout suggests "no external libraries beyond the platform SDK", so no chart or state libraries: we draw the graph with `react-native-svg`.
 
@@ -31,4 +31,4 @@ No web APIs. Data comes from the phone's motion sensors (`expo-sensors`: Acceler
 - Algorithm 2: complementary filter on the gravity direction: `α·accGravity + (1−α)·(previous turned by the gyro)`, then the angle to rest gravity.
 
 ## Running on a phone
-On eduroam or public Wi-Fi the phone can't reach the laptop: use `npx expo start --tunnel`.
+On eduroam or public Wi-Fi the phone can't reach the laptop: use `npm run tunnel` (Expo Go) or `npm run dev` (development build, needed for Bluetooth).

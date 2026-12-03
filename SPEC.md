@@ -10,7 +10,7 @@
 
 ## 2. Project
 React Native + TypeScript (Expo SDK 58) · No web APIs: phone motion sensors · Tested on my iPhone (Expo Go) · Target grade: 2 points
-Solo project · Presentation: _[date]_
+Solo project · Presentation: Fri 2026-12-11 (submit by 2026-12-10)
 Code: https://github.com/svanbergaddi/SoulderStrain-monitor_KTH
 Extension: A, Bluetooth sensor (Movesense). Fallback: B, GPS + map, if the iPhone build setup fails.
 
@@ -84,6 +84,8 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | 2026-12-03 | Recordings saved automatically on Stop (not a Save button) | Data is never lost by forgetting a tap; the save keeps running if the screen is closed. Failed save → message + "Try saving again". |
 | 2026-12-03 | Data read from the database is checked field by field (`Parse_SavedRecordingInfo`, `Parse_RowsJson`); a bad row is left out / not exported | STYLE.md: better an error than a wrong value. |
 | 2026-12-03 | History: only the newest list load is used (`loadCountRef`); one export/delete at a time (`busyIdRef`); delete asks first (screen) | STYLE.md race rule; double taps; deleting can't be undone. |
+| 2026-12-03 | Movesense via `react-native-ble-plx` + `expo-dev-client` (development build) | Expo has no Bluetooth module and Expo Go can't load one. The handout prefers no libraries beyond the SDK, but BLE in React Native has no SDK option. The dev client keeps the fast workflow: one native build, then JS over --tunnel. |
+| 2026-12-03 | iOS build: GitHub Actions (macOS runner, unsigned Debug build) → Sideloadly with my free Apple ID | No Mac, no paid Apple account; repo is public so the Mac minutes are free. A free install expires after 7 days: reinstall 2026-12-10 for the presentation. |
 
 ## 6. End-of-session ritual
 1. Update the session log (§9).
@@ -140,8 +142,10 @@ One spec per section (its ViewModel), written before building it. Small helpers 
 | M4 rework: countdown → calibrate → record flow, 30 min cap | Claude Code (Opus) | 31 unit tests; on the arm: about 0° with the arm down. |
 | M5: ChartHelpers (`Calc_ChartPoints`, `Calc_ChartRange`, `Format_SvgPath`), AngleChart (react-native-svg) | Claude Code (Opus) | 11 unit tests; on the phone: whole-recording chart shown (`recordings/…14-33-12`, normal + fast + slow raise). |
 | M6: **Core** `Format_RowsJson`, `Parse_RowsJson`, `Parse_SavedRecordingInfo`, `Format_DateTime`, `Format_Duration`; RecordingStorageService (SQLite), auto-save on Stop, HistoryViewModel + HistoryScreen | Claude Code (Opus) | 13 new unit tests (55 total), one mutation check (row length check removed → 1 test fails); on the phone: saving, History, export and delete work. |
+| M7a: build setup: app.json (bundle id, Bluetooth permission), GitHub Actions workflow, docs/IOS_BUILD.md (Boilerplate) | Claude Code (Opus) | Type check, 55 tests, iOS bundle; installed on iPhone: _[ ]_ |
 
 ## 9. Session log
 | Date | What we did | Next |
 |---|---|---|
 | 2026-12-03 | Set up context docs from templates and the handout. | Choose extension A/B; milestone 1 (project on the iPhone). |
+| 2026-12-03 | Milestones 1–6 on the iPhone: sensors, both algorithms (reworked to calibration + gravity vector after arm tests), record/stop/CSV, live chart, SQLite history. 55 tests. | Ritual; then M7: dev build on the iPhone before any Bluetooth code. |

@@ -1,0 +1,55 @@
+# Builds an unsigned iOS development build (.ipa) on a GitHub Mac, because I have no Mac.
+# Sideloadly on Windows then signs it with my free Apple ID and installs it on my iPhone.
+# Run it by hand: GitHub → Actions → "iOS dev build" → Run workflow. The .ipa is under Artifacts.
+# Only needed again when native code changes (a new library); JS changes load over --tunnel.
+name: iOS dev build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      # Generates the native ios/ folder from app.json and installs the CocoaPods.
+      - name: Expo prebuild
+        run: npx expo prebuild --platform ios --clean
+
+      # No signing here: Sideloadly signs the app with my Apple ID.
+      - name: Build app (unsigned, Debug = development build)
+        run: |
+          WORKSPACE=$(ls -d ios/*.xcworkspace)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "SCHEME=$SCHEME" >> "$GITHUB_ENV"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build -quiet \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      # An .ipa is just a zip with the app inside a Payload folder.
+      - name: Package .ipa
+        run: |
+          mkdir Payload
+          cp -R "build/Build/Products/Debug-iphoneos/$SCHEME.app" Payload/
+          zip -qry ArmElevation-dev.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArmElevation-dev-ipa
+          path: ArmElevation-dev.ipa
+          retention-days: 14
