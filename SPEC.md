@@ -1,0 +1,119 @@
+# SPEC.md: Arm Elevation Monitor
+
+## 1. AI instructions
+- Read SPEC.md, STYLE.md and CONTEXT.md first. The handout is `Lab-B3-Sensors.pdf`.
+- If my request conflicts with these files, tell me. I decide.
+- Building mode (CLAUDE.md): the AI writes code, I review, test and decide. Every piece of Core code the AI writes is logged in §8 and explained to me.
+- Never tick requirements, write test results, REFLECTION.md or LLM_PROCESS.md.
+- Everything in English.
+- Remind me of the end-of-session ritual (§6) when we finish.
+
+## 2. Project
+React Native + TypeScript (Expo SDK 58) · No web APIs: phone motion sensors · Tested on my iPhone (Expo Go) · Target grade: 2 points
+Solo project · Presentation: _[date]_
+Code: https://github.com/svanbergaddi/SoulderStrain-monitor_KTH
+Extension: A, Bluetooth sensor (Movesense). Fallback: B, GPS + map, if the iPhone build setup fails.
+
+## 3. Requirements
+**Basic (1 point)**
+| ID | Requirement | Done |
+|---|---|---|
+| R-01 | Home screen: start a measurement with the phone's internal sensors. | ☐ |
+| R-02 | Algorithm 1: elevation angle from the accelerometer, smoothed with an EWMA filter. | ☐ |
+| R-03 | Algorithm 2: complementary filter of accelerometer angle + gyroscope; α tuned against drift. | ☐ |
+| R-04 | During a measurement the user can stop it; both algorithms' angles are saved with timestamps. | ☐ |
+| R-05 | After stopping, export the data as CSV (timestamp, algorithm 1, algorithm 2). | ☐ |
+| R-06 | Extra: live graph of the angle during the measurement, still shown afterwards. | ☐ |
+| R-07 | Extra: measurements saved in a local database; a history screen lists them and can export old ones. | ☐ |
+| R-08 | Recorded and plotted in Excel: slow (10 s) and fast (1 s) 0→90→0° arm raise, algorithm 1 vs 2. | ☐ |
+
+**Craft (2 points)**
+| ID | Requirement | Done |
+|---|---|---|
+| R-20 | Structured code: sensors, data transformation, state and UI are separate layers (MVVM, STYLE.md). | ☐ |
+| R-21 | Designed UI: clear hierarchy, consistent spacing, designed empty / loading / error states. | ☐ |
+| R-22 | Errors handled, never a crash or blank screen: sensor unavailable, sensor stops, export or database fails. | ☐ |
+| R-23 | Unit tests for the logic + mutation tests; UX scenarios run on the iPhone. | ☐ |
+| R-24 | README.md explains the architecture before anyone opens the code. | ☐ |
+
+**Extension** (one of A / B, chosen before starting)
+| ID | Requirement | Done |
+|---|---|---|
+| R-30 | Home screen: scan for Bluetooth devices, show only Movesense sensors. | ☐ |
+| R-31 | Connect to a sensor from the list; an alert if connecting fails or the connection drops. | ☐ |
+| R-32 | Choose the source (phone or Movesense) on the home screen, then start, stop and export as with the phone. | ☐ |
+| R-33 | Excel plots of algorithm 1 vs 2 for both the Movesense and the phone. | ☐ |
+
+## 4. Component specs
+One spec per section (its ViewModel), written before building it. Small helpers are covered by their tests.
+
+```
+### Section: Measurement (MeasurementViewModel)
+- Does: starts the sensors, turns each sample into two angles, keeps the live series, stops, saves.
+- In / out: accelerometer + gyroscope samples → [{ timestampMs, accAngleDeg, fusedAngleDeg }]
+- Edge cases: sensor unavailable, first sample (no previous value / Δt), irregular Δt, phone flat (division by ~0), stop pressed twice.
+- Tests: Calc_AccelAngle, Calc_Ewma, Calc_Complementary, Format_Csv.
+- Reqs: R-01–R-06
+```
+
+## 5. Decisions
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-03 | React Native + TypeScript, Expo SDK 58 | Same as Lab B:2; I develop on Windows and test on an iPhone. |
+| 2026-12-03 | Only libraries built into Expo Go | No Mac, no Android, no paid Apple account: Expo Go is the only way onto my iPhone. |
+| 2026-12-03 | Extras: live graph + local database | Both work in Expo Go; background recording doesn't reliably. |
+| 2026-12-03 | Building mode (AI writes code) instead of the handout's recommended "student writes Core" | My choice, for speed. Compensated by logging Core code in §8 and a teach-back for each piece. |
+| 2026-12-03 | Extension A (Movesense) | On-theme, I own two, and BLE skills carry over to future sensor apps. Built after milestones 1–6, so the 1-point app is safe first. |
+| 2026-12-03 | Graph drawn with `react-native-svg`, no chart library | Handout suggests no external libraries beyond the platform SDK. |
+
+## 6. End-of-session ritual
+1. Update the session log (§9).
+2. Tick requirements I can explain.
+3. Add new decisions (§5).
+4. Fill in the oral exam map (§7).
+5. Write in docs/LLM_PROCESS.md and docs/REFLECTION.md.
+
+## 7. Oral exam map
+"API" in the questions = our sensor service. Q30 is always asked first.
+| Q | Where in the code | Test |
+|---|---|---|
+| 1 Function that makes the "API" request | | |
+| 2 Sensor data parsed into our model | | |
+| 3 Fields used / ignored, why | | |
+| 4 Missing field in a successful response | | |
+| 5 Data flow: "connect" → on screen | | |
+| 6 Caching: what's stored, when refreshed | | |
+| 7 Where sensor data lives (declaration) | | |
+| 8 Displayed data when connecting a new sensor | | |
+| 9 How the UI knows new data arrived | | |
+| 10 State kept when leaving and returning | | |
+| 11 Loading state; no stale data in flight | | |
+| 12 Race condition and guard | | |
+| 13 Sensor request times out | | |
+| 14 Bluetooth error vs API error | | |
+| 15 No / lost connection | | |
+| 16 Connecting a second time | | |
+| 17 Error state declared, flow to UI | | |
+| 18 Hardest error case | | |
+| 19 MVVM layers | | |
+| 20 Why the sensor call isn't in the View | | |
+| 21 Testable logic separated from UI | | |
+| 22 Navigation; why the ViewModel doesn't navigate | | |
+| 23 One requirement ID → code | | |
+| 24 Architecture change for GPS / other sensors | | |
+| 25 AI-written function, line by line | | |
+| 26 AI meta-instructions; requirement → code | | |
+| 27 Where I pushed back on the AI | | |
+| 28 How I verified AI code (test case) | | |
+| 29 Most effective prompt | | |
+| 30 What I'd do differently | | |
+
+## 8. AI usage
+| What | Tool | How |
+|---|---|---|
+| Project setup docs (CLAUDE, CONTEXT, SPEC, PLAN) from my templates + handout | Claude Code (Opus) | I reviewed and filled the blanks. |
+
+## 9. Session log
+| Date | What we did | Next |
+|---|---|---|
+| 2026-12-03 | Set up context docs from templates and the handout. | Choose extension A/B; milestone 1 (project on the iPhone). |
